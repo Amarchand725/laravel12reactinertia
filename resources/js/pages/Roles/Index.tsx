@@ -3,9 +3,24 @@ import { Head, Link, router } from '@inertiajs/react';
 import { can } from '@/lib/can';
 import { route } from 'ziggy-js';
 import { RolesModule } from '@/modules/modules'; // swap for RolesModule, ProductsModule
+import Pagination from '@/components/Pagination';
+import { useState } from 'react';
 
-export default function Index({ models }) {
+export default function Index({ models, filters }) {
   const moduleConfig = RolesModule; // change module here
+
+  // 🔍 Search state
+  const [search, setSearch] = useState(filters?.search || '');
+
+  // Search submit handler
+  function submitSearch(e: React.FormEvent) {
+    e.preventDefault();
+    router.get(
+      route(`${moduleConfig.routePrefix}.index`),
+      { search },
+      { preserveState: true, replace: true } // keep table state & pagination
+    );
+  }
 
   return (
     <AppLayout breadcrumbs={[{ title: moduleConfig.title, href: '' }]}>
@@ -22,6 +37,23 @@ export default function Index({ models }) {
           </Link>
         )}
 
+        {/* 🔍 Generic Search */}
+        <form onSubmit={submitSearch} className="mb-4 flex gap-2 mt-4">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={`Search ${moduleConfig.title}`}
+            className="border rounded px-3 py-2"
+          />
+          <button
+            type="submit"
+            className="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded"
+          >
+            Search
+          </button>
+        </form>
+
         {/* Table */}
         <table className="min-w-full mt-4 border">
           <thead>
@@ -33,7 +65,7 @@ export default function Index({ models }) {
             </tr>
           </thead>
           <tbody>
-            {models.map((row) => (
+            {models.data.map((row) => (
               <tr key={row.id}>
                 {moduleConfig.columns.map((col) => (
                   <td key={col.key} className="px-4 py-2 border">
@@ -75,6 +107,9 @@ export default function Index({ models }) {
             ))}
           </tbody>
         </table>
+        
+        {/* 👇 Pagination */}
+        <Pagination links={models.links} />
       </div>
     </AppLayout>
   );

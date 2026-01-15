@@ -15,4 +15,8 @@ export interface ModuleConfig<T = any> {
     render?: (row: T) => React.ReactNode; // Optional custom render (like badges)
   }[];
   formFields?: FormField[];
+
+  // 👇 NEW
+  searchable?: string[];
+  perPage?: number;
 }

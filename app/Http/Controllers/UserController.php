@@ -9,9 +9,25 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
-    public function index(){
-        $models = User::with('roles')->latest()->get();  
-        return inertia('Users/Index', compact('models'));
+    public function index(Request $request){
+        $query = User::with('roles')->latest();
+
+        // 🔍 Search (generic)
+        if ($search = $request->get('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        $models = $query
+            ->paginate($config['perPage'] ?? 10)
+            ->withQueryString(); // 🔑 keep search on pagination 
+
+        return inertia('Users/Index', [
+            'models' => $models,
+            'filters' => $request->only('search'),
+        ]);
     }
 
     public function create(){

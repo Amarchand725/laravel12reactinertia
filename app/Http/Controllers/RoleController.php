@@ -11,10 +11,25 @@ class RoleController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $models = Role::with('permissions')->get();
-        return inertia('Roles/Index', compact('models'));
+        $query = Role::with('permissions')->latest();
+
+        // 🔍 Search (generic)
+        if ($search = $request->get('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%");
+            });
+        }
+
+        $models = $query
+            ->paginate($config['perPage'] ?? 10)
+            ->withQueryString(); // 🔑 keep search on pagination 
+
+        return inertia('Roles/Index', [
+            'models' => $models,
+            'filters' => $request->only('search'),
+        ]);
     }
 
     /**

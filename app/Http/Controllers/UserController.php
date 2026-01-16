@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UserRequest;
+use App\Repositories\UserRepository;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -9,23 +11,17 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    protected $repo;
+
+    public function __construct(UserRepository $repo)
+    {
+        $this->repo = $repo;
+    }
+
     public function index(Request $request){
-        $query = User::with('roles')->latest();
-
-        // 🔍 Search (generic)
-        if ($search = $request->get('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
-        $models = $query
-            ->paginate($config['perPage'] ?? 10)
-            ->withQueryString(); // 🔑 keep search on pagination 
-
+        $users = $this->repo->all(['roles'], 10, $request->search);
         return inertia('Users/Index', [
-            'models' => $models,
+            'models' => $users,
             'filters' => $request->only('search'),
         ]);
     }
@@ -35,21 +31,12 @@ class UserController extends Controller
         return inertia('Users/Create', compact('roles'));
     }
 
-    public function store(Request $request){
-        $request->validate([
-            'name' => 'required',
-            'email' => 'required',
-            'password' => 'required',
-        ]);
-
-        $user = new User();
-        $user->name = $request->name;
-        $user->email = $request->email;
-        $user->password = Hash::make($request->password);
-        $user->save();
-
-        $user->syncRoles($request->roles);
-
+    public function store(UserRequest $request){
+        $payload = $request->validated();
+        $user = $this->repo->create($payload);
+        if(!empty($payload['roles'])){
+            $user->syncRoles($request->roles);
+        }
         return to_route('users.index');
     }
 
@@ -83,7 +70,9 @@ class UserController extends Controller
         }
         $user->save();
 
-        $user->syncRoles($request->roles);
+        if(!empty($request->roles)){
+            $user->syncRoles($request->roles);
+        }
 
         return to_route('users.index');
     }

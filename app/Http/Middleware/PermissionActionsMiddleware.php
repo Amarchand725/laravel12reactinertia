@@ -11,7 +11,7 @@ class PermissionActionsMiddleware
 {
     /**
      * Universal action-to-permission suffix map
-     * Used by all modules (Lead, Team, DBA, etc.)
+     * Used by all modules (User, Role, etc)
      */
     protected array $map = [
         // Standard REST actions

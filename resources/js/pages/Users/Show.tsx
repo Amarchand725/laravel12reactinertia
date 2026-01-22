@@ -11,7 +11,7 @@ export default function Show({ user }) {
       <Head title={`View ${UsersModule.singular}`} />
       <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
         <div className="col-sm-2">
-          {can(`${UsersModule.permissionPrefix}-list`) && (
+          {can(`${UsersModule.permissionPrefix}.list`) && (
             <Link
               href={route(`${UsersModule.routePrefix}.index`)}
               className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded mb-4 inline-block"

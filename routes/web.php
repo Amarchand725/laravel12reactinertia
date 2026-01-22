@@ -21,6 +21,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::group([
         'middleware' => ['permission.actions:user']
     ], function () {
+        Route::delete('bulk-delete', [UserController::class, 'bulkDelete'])
+            ->name('users.bulk-delete');
         Route::resource('users', UserController::class);
     });
 
@@ -28,6 +30,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::group([
         'middleware' => ['permission.actions:role']
     ], function () {
+        Route::delete('bulk-delete', [RoleController::class, 'bulkDelete'])
+            ->name('roles.bulk-delete');
         Route::resource('roles', RoleController::class);
     });
 });

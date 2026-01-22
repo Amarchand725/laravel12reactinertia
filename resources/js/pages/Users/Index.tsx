@@ -10,15 +10,48 @@ export default function Index({ models, filters }) {
   const moduleConfig = UsersModule; // change module dynamically
 
   // 🔍 Search state
+  const [selected, setSelected] = useState<number[]>([]);
   const [search, setSearch] = useState(filters?.search || '');
+  const [perPage, setPerPage] = useState(filters?.per_page || 10);
 
-  // Search submit handler
-  function submitSearch(e: React.FormEvent) {
-    e.preventDefault();
+  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const value = e.target.value;
+    setSearch(value);
+
     router.get(
       route(`${moduleConfig.routePrefix}.index`),
-      { search },
-      { preserveState: true, replace: true } // keep table state & pagination
+      { search: value, per_page: perPage },
+      { preserveState: true, replace: true }
+    );
+  }
+
+  function handlePerPageChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    const value = Number(e.target.value);
+    setPerPage(value);
+
+    router.get(
+      route(`${moduleConfig.routePrefix}.index`),
+      { search, per_page: value },
+      { preserveState: true, replace: true }
+    );
+  }
+
+  const allSelected =
+    models.data.length > 0 && selected.length === models.data.length;
+
+  function toggleSelectAll() {
+    if (allSelected) {
+      setSelected([]);
+    } else {
+      setSelected(models.data.map((row: any) => row.id));
+    }
+  }
+
+  function toggleSingle(id: number) {
+    setSelected((prev) =>
+      prev.includes(id)
+        ? prev.filter((i) => i !== id)
+        : [...prev, id]
     );
   }
 
@@ -28,7 +61,7 @@ export default function Index({ models, filters }) {
 
       <div className="p-4">
         {/* Add button */}
-        {can(`${moduleConfig.permissionPrefix}-create`) && (
+        {can(`${moduleConfig.permissionPrefix}.create`) && (
           <Link
             href={route(`${moduleConfig.routePrefix}.create`)}
             className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded mb-4 inline-block"
@@ -37,27 +70,66 @@ export default function Index({ models, filters }) {
           </Link>
         )}
 
-        {/* 🔍 Generic Search */}
-        <form onSubmit={submitSearch} className="mb-4 flex gap-2">
+        {selected.length > 0 && can(`${moduleConfig.permissionPrefix}.bulk-delete`) && (
+          <button
+            onClick={() => {
+              if (!confirm(`Delete ${selected.length} records?`)) return;
+
+              router.delete(
+                route(`${moduleConfig.routePrefix}.bulk-delete`),
+                {
+                  data: { ids: selected },
+                  preserveScroll: true,
+                  onSuccess: () => setSelected([]),
+                }
+              );
+            }}
+            className="bg-red-600 text-white px-4 py-2 rounded mb-3 ml-2"
+          >
+            Delete Selected ({selected.length})
+          </button>
+        )}
+
+        {/* Controls: Records per page & Search */}
+        <div className="flex justify-between items-center mb-4">
+          {/* Records per page dropdown */}
+          <div>
+            <label className="mr-2">Show:</label>
+            <select
+              value={perPage}
+              onChange={handlePerPageChange} // no useEffect needed
+              className="border rounded px-2 py-1"
+            >
+              {[5, 10, 25, 50, 100].map((n) => (
+                <option key={n} value={n}>
+                  {n} records
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {/* Live Search */}
+        <div>
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={handleSearchChange} // no useEffect needed
             placeholder={`Search ${moduleConfig.title}`}
             className="border rounded px-3 py-2"
           />
-          <button
-            type="submit"
-            className="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded"
-          >
-            Search
-          </button>
-        </form>
+        </div>
 
         {/* Table */}
         <table className="min-w-full mt-4 border">
           <thead>
             <tr>
+              <th className="px-4 py-2 border">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleSelectAll}
+                />
+              </th>
               {moduleConfig.columns.map((col) => (
                 <th key={col.key} className="px-4 py-2 border">
                   {col.label}
@@ -70,6 +142,13 @@ export default function Index({ models, filters }) {
             {Array.isArray(models.data) &&
               models.data.map((row: any) => (
                 <tr key={row.id}>
+                  <td className="px-4 py-2 border">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(row.id)}
+                      onChange={() => toggleSingle(row.id)}
+                    />
+                  </td>
                   {moduleConfig.columns.map((col) => (
                     <td key={col.key} className="px-4 py-2 border">
                       {col.render ? col.render(row) : row[col.key]}
@@ -77,7 +156,7 @@ export default function Index({ models, filters }) {
                   ))}
 
                   <td className="px-4 py-2 border">
-                    {can(`${moduleConfig.permissionPrefix}-list`) && (
+                    {can(`${moduleConfig.permissionPrefix}.view`) && (
                       <Link
                         href={route(`${moduleConfig.routePrefix}.show`, row.id)}
                         className="text-green-600 hover:text-green-900"
@@ -85,7 +164,7 @@ export default function Index({ models, filters }) {
                         Show
                       </Link>
                     )}
-                    {can(`${moduleConfig.permissionPrefix}-edit`) && (
+                    {can(`${moduleConfig.permissionPrefix}.edit`) && (
                       <Link
                         href={route(`${moduleConfig.routePrefix}.edit`, row.id)}
                         className="ml-2 text-blue-600 hover:text-blue-900"
@@ -93,7 +172,7 @@ export default function Index({ models, filters }) {
                         Edit
                       </Link>
                     )}
-                    {can(`${moduleConfig.permissionPrefix}-delete`) && (
+                    {can(`${moduleConfig.permissionPrefix}.delete`) && (
                       <button
                         onClick={() => {
                           if (confirm('Are you sure?')) {

@@ -19,10 +19,21 @@ class UserController extends Controller
     }
 
     public function index(Request $request){
-        $users = $this->repo->all(['roles'], 10, $request->search);
+        $searchable = [
+            'name'
+        ];
+        $perPage = $request->input('per_page', 10);
+        
+        $search = $request->search;
+        
+        $users = $this->repo->all(['roles'], $perPage, $search, $searchable);
+        $filters = [
+            'search' => $search,
+            'per_page' => $perPage,
+        ];
         return inertia('Users/Index', [
             'models' => $users,
-            'filters' => $request->only('search'),
+            'filters' => $filters
         ]);
     }
 
@@ -80,5 +91,17 @@ class UserController extends Controller
     public function destroy($id){
         User::where('id', $id)->delete();
         return to_route('users.index');
+    }
+
+    public function bulkDelete(Request $request)
+    {
+        $request->validate([
+            'ids' => ['required', 'array'],
+            'ids.*' => ['integer', 'exists:users,id'],
+        ]);
+
+        User::whereIn('id', $request->ids)->delete();
+
+        return back()->with('success', 'Selected users deleted successfully.');
     }
 }

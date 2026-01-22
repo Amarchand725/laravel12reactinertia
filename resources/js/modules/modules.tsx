@@ -11,7 +11,6 @@ const userFormFields: FormField[] = [
 
 // Users module
 export const UsersModule = createModuleConfig('users', [
-    { key: 'id', label: 'ID' },
     { key: 'name', label: 'Name' },
     { key: 'email', label: 'Email' },
     {
@@ -30,20 +29,21 @@ export const UsersModule = createModuleConfig('users', [
     { key: 'created_at', label: 'Created At' },
   ], 
   userFormFields,
-  {
-    searchable: ['name', 'email'],
-    perPage: 10,
-  },
 );
 
 // Roles module
 const roleFormFields: FormField[] = [
   { key: 'name', label: 'Name' },
-  { key: 'permissions', label: 'Permissions', type: 'checkbox', options: [] },
+  {
+    key: 'permissions',
+    label: 'Permissions',
+    type: 'checkbox',
+    isPermission: true,
+    permissionOptions: {}, // filled dynamically
+  },
 ];
 
 export const RolesModule = createModuleConfig('roles', [
-  { key: 'id', label: 'ID' },
   { key: 'name', label: 'Name' },
   {
     key: 'permissions',

@@ -22,7 +22,7 @@ class PermissionActionsMiddleware
         'destroy' => 'delete',
 
         // Common extended CRUD actions
-        'bulkDelete' => 'bulk-delete',
+        'bulkDelete' => 'bulk_delete',
         'permanentDelete' => 'permanent-delete',
         'restore' => 'restore',
 
@@ -51,7 +51,7 @@ class PermissionActionsMiddleware
         $suffix = $this->map[$action] ?? null;
         
         if ($suffix) {
-            $permission = "{$prefix}-{$suffix}";
+            $permission = "{$prefix}.{$suffix}";
             if (!$user->can($permission)) {
                 throw UnauthorizedException::forPermissions([$permission]);
             }

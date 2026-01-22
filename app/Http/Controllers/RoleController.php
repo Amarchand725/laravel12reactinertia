@@ -22,13 +22,19 @@ class RoleController extends Controller
             });
         }
 
+        $perPage = $request->input('per_page', 10);
+
         $models = $query
-            ->paginate($config['perPage'] ?? 10)
+            ->paginate($perPage)
             ->withQueryString(); // 🔑 keep search on pagination 
 
+        $filters = [
+            'search' => $request->search,
+            'per_page' => $perPage,
+        ];
         return inertia('Roles/Index', [
             'models' => $models,
-            'filters' => $request->only('search'),
+            'filters' => $filters,
         ]);
     }
 
@@ -37,7 +43,10 @@ class RoleController extends Controller
      */
     public function create()
     {
-        $permissions = Permission::pluck('name');
+        // $permissions = Permission::pluck('name');
+        $permissions = Permission::all()
+        ->groupBy(fn($p) => explode('.', $p->name)[0]); // module-wise
+        
         return inertia('Roles/Create', compact('permissions'));
     }
 
@@ -73,7 +82,9 @@ class RoleController extends Controller
     {
         $role = Role::find($id);
         $rolePermissions = $role->permissions()->pluck('name');
-        $permissions = Permission::pluck('name');
+        // $permissions = Permission::pluck('name');
+        $permissions = Permission::all()
+        ->groupBy(fn($p) => explode('.', $p->name)[0]); // module-wise
         return inertia('Roles/Edit', compact('role', 'rolePermissions', 'permissions'));
     }
 
@@ -96,11 +107,15 @@ class RoleController extends Controller
         return to_route('roles.index');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function bulkDelete(Request $request)
     {
-        //
+        $request->validate([
+            'ids' => ['required', 'array'],
+            'ids.*' => ['integer', 'exists:roles,id'],
+        ]);
+
+        Role::whereIn('id', $request->ids)->delete();
+
+        return back()->with('success', 'Selected roles deleted successfully.');
     }
 }

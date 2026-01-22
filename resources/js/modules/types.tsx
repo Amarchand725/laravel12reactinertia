@@ -1,8 +1,23 @@
+export interface Permission {
+  id: number;
+  name: string;
+}
+
+export type PermissionOptions = {
+  [module: string]: Permission[];
+};
+
 export interface FormField {
   key: string;
   label: string;
   type?: 'text' | 'email' | 'password' | 'checkbox';
-  options?: string[];        // for checkbox or select
+
+  // simple checkbox
+  options?: string[];
+
+  // permission checkbox
+  permissionOptions?: PermissionOptions;
+  isPermission?: boolean;
 }
 
 export interface ModuleConfig<T = any> {

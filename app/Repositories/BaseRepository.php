@@ -18,7 +18,7 @@ class BaseRepository implements BaseRepositoryInterface
     {
         $query = $this->model->with($relations)->latest();
 
-        if ($search && count($searchable)) {
+        if ($search) {
             $query->where(function ($q) use ($search, $searchable) {
                 foreach ($searchable as $field) {
                     $q->orWhere($field, 'like', "%{$search}%");

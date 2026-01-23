@@ -22,7 +22,7 @@ class PermissionActionsMiddleware
         'destroy' => 'delete',
 
         // Common extended CRUD actions
-        'bulkDelete' => 'bulk_delete',
+        'bulkDelete' => 'bulk-delete',
         'permanentDelete' => 'permanent-delete',
         'restore' => 'restore',
 

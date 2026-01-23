@@ -138,12 +138,12 @@ export default function Index({ models, filters }) {
           </thead>
           <tbody>
             {models.data.map((row) => (
-              <tr key={row.id}>
+              <tr key={row.hashid}>
                 <td className="px-4 py-2 border">
                   <input
                     type="checkbox"
-                    checked={selected.includes(row.id)}
-                    onChange={() => toggleSingle(row.id)}
+                    checked={selected.includes(row.hashid)}
+                    onChange={() => toggleSingle(row.hashid)}
                   />
                 </td>
                 {moduleConfig.columns.map((col) => (
@@ -155,7 +155,7 @@ export default function Index({ models, filters }) {
                 <td className="px-4 py-2 border">
                     {can(`${moduleConfig.permissionPrefix}.view`) && (
                     <Link
-                      href={route(`${moduleConfig.routePrefix}.show`, row.id)}
+                      href={route(`${moduleConfig.routePrefix}.show`, row.hashid)}
                       className="text-green-600 hover:text-green-900"
                     >
                       Show
@@ -163,7 +163,7 @@ export default function Index({ models, filters }) {
                   )}
                   {can(`${moduleConfig.permissionPrefix}.edit`) && (
                     <Link
-                      href={route(`${moduleConfig.routePrefix}.edit`, row.id)}
+                      href={route(`${moduleConfig.routePrefix}.edit`, row.hashid)}
                       className="ml-2 text-blue-600 hover:text-blue-900"
                     >
                       Edit
@@ -173,7 +173,7 @@ export default function Index({ models, filters }) {
                     <button
                       onClick={() => {
                         if (confirm('Are you sure?')) {
-                          router.delete(route(`${moduleConfig.routePrefix}.destroy`, row.id));
+                          router.delete(route(`${moduleConfig.routePrefix}.destroy`, row.hashid));
                         }
                       }}
                       className="ml-2 text-red-600 hover:text-red-900"

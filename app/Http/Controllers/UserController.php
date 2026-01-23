@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
+use Hashids;
 
 class UserController extends Controller
 {
@@ -54,25 +55,31 @@ class UserController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(string $hashId)
     {
+        $decoded = Hashids::decode($hashId);
+        $id = $decoded[0];
         $user = User::with('roles')->find($id);
         return inertia('Users/Show', compact('user'));
     }
 
-    public function edit($id){
+    public function edit($hashId){
+        $decoded = Hashids::decode($hashId);
+        $id = $decoded[0];
         $user = User::find($id);
         $userRoles = $user->roles()->pluck('name');
         $roles = Role::pluck('name');
         return inertia('Users/Edit', compact('user', 'userRoles', 'roles'));
     }
 
-    public function update(Request $request, $id){
+    public function update(Request $request, $hashId){
         $request->validate([
             'name' => 'required',
             'email' => 'required',
         ]);
         
+        $decoded = Hashids::decode($hashId);
+        $id = $decoded[0];
         $user = User::find($id);
         $user->name = $request->name;
         $user->email = $request->email;
@@ -88,7 +95,9 @@ class UserController extends Controller
         return to_route('users.index');
     }
 
-    public function destroy($id){
+    public function destroy($hashId){
+        $decoded = Hashids::decode($hashId);
+        $id = $decoded[0];
         User::where('id', $id)->delete();
         return to_route('users.index');
     }
@@ -96,11 +105,21 @@ class UserController extends Controller
     public function bulkDelete(Request $request)
     {
         $request->validate([
-            'ids' => ['required', 'array'],
-            'ids.*' => ['integer', 'exists:users,id'],
+            'ids'   => ['required', 'array'],
+            'ids.*' => ['string'],
         ]);
 
-        User::whereIn('id', $request->ids)->delete();
+        $decodedIds = collect($request->ids)
+            ->map(fn ($hashid) => Hashids::decode($hashid))
+            ->filter()               // remove invalid
+            ->map(fn ($arr) => $arr[0] ?? null)
+            ->filter()
+            ->unique()
+            ->values();
+
+        abort_if($decodedIds->isEmpty(), 422, 'Invalid IDs provided.');
+
+        User::whereIn('id', $decodedIds)->delete();
 
         return back()->with('success', 'Selected users deleted successfully.');
     }

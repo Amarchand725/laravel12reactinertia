@@ -29,7 +29,7 @@ export default function Edit({ user, userRoles, roles }) {
                     password: '',
                     roles: userRoles || [],
                     }}
-                    submitUrl={route(`${UsersModule.routePrefix}.update`, user.id)}
+                    submitUrl={route(`${UsersModule.routePrefix}.update`, user.hashid)}
                     method="put"
                     submitLabel={`Update ${UsersModule.singular}`}
                 />

@@ -25,11 +25,9 @@ export default function Edit({ role, rolePermissions, permissions }) {
                     )}
                     initialData={{
                     name: role.name,
-                    email: role.email,
-                    password: '',
                     permissions: rolePermissions || [],
                     }}
-                    submitUrl={route(`${RolesModule.routePrefix}.update`, role.id)}
+                    submitUrl={route(`${RolesModule.routePrefix}.update`, role.hashid)}
                     method="put"
                     submitLabel={`Update ${RolesModule.singular}`}
                 />

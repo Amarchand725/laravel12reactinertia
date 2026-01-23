@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Permission;
 use App\Models\Role;
+use Hashids;
 
 class RoleController extends Controller
 {
@@ -14,7 +15,7 @@ class RoleController extends Controller
     public function index(Request $request)
     {
         $query = Role::with('permissions')->latest();
-
+        
         // 🔍 Search (generic)
         if ($search = $request->get('search')) {
             $query->where(function ($q) use ($search) {
@@ -27,11 +28,12 @@ class RoleController extends Controller
         $models = $query
             ->paginate($perPage)
             ->withQueryString(); // 🔑 keep search on pagination 
-
+        
         $filters = [
             'search' => $request->search,
             'per_page' => $perPage,
         ];
+        
         return inertia('Roles/Index', [
             'models' => $models,
             'filters' => $filters,
@@ -43,7 +45,6 @@ class RoleController extends Controller
      */
     public function create()
     {
-        // $permissions = Permission::pluck('name');
         $permissions = Permission::all()
         ->groupBy(fn($p) => explode('.', $p->name)[0]); // module-wise
         
@@ -69,20 +70,24 @@ class RoleController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(string $hashId)
     {
-        $role = Role::with('permissions')->find($id);
+        $decoded = Hashids::decode($hashId);
+        abort_if(empty($decoded), 404);
+        $role = Role::with('permissions')->find($decoded[0]);
+        
         return inertia('Roles/Show', compact('role'));
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $id)
+    public function edit(string $hashId)
     {
-        $role = Role::find($id);
+        $decoded = Hashids::decode($hashId);
+        abort_if(empty($decoded), 404);
+        $role = Role::find($decoded[0]);
         $rolePermissions = $role->permissions()->pluck('name');
-        // $permissions = Permission::pluck('name');
         $permissions = Permission::all()
         ->groupBy(fn($p) => explode('.', $p->name)[0]); // module-wise
         return inertia('Roles/Edit', compact('role', 'rolePermissions', 'permissions'));
@@ -91,13 +96,16 @@ class RoleController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $hashId)
     {
         $request->validate([
             'name' => 'required',
             'permissions' => 'required'
         ]);
 
+        $decoded = Hashids::decode($hashId);
+        abort_if(empty($decoded), 404);
+        $id = $decoded[0];
         $role = Role::find($id);
         $role->name = $request->name;
         $role->save();
@@ -110,11 +118,21 @@ class RoleController extends Controller
     public function bulkDelete(Request $request)
     {
         $request->validate([
-            'ids' => ['required', 'array'],
-            'ids.*' => ['integer', 'exists:roles,id'],
+            'ids'   => ['required', 'array'],
+            'ids.*' => ['string'],
         ]);
+        
+        $decodedIds = collect($request->ids)
+            ->map(fn ($hashid) => Hashids::decode($hashid))
+            ->filter()               // remove invalid
+            ->map(fn ($arr) => $arr[0] ?? null)
+            ->filter()
+            ->unique()
+            ->values();
+        
+        abort_if($decodedIds->isEmpty(), 422, 'Invalid IDs provided.');
 
-        Role::whereIn('id', $request->ids)->delete();
+        Role::whereIn('id', $decodedIds)->delete();
 
         return back()->with('success', 'Selected roles deleted successfully.');
     }

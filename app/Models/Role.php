@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use Spatie\Permission\Models\Role as SpatieRole;
-use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\HasHashid;
 
 class Role extends SpatieRole
 {
-    use HasUuid,SoftDeletes;
+    use SoftDeletes, HasHashid;
+
+    protected $appends = ['hashid'];
 
     protected $fillable = [
         'name',

@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use Spatie\Permission\Models\Permission as SpatiePermission;
-use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\HasHashid;
 
 class Permission extends SpatiePermission
 {
-    use HasUuid, SoftDeletes;
+    use SoftDeletes, HasHashid;
 
     protected $casts = [
         'created_at' => 'datetime:d M Y, H:i',

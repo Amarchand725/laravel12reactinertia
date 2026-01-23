@@ -43,7 +43,7 @@ export default function Index({ models, filters }) {
     if (allSelected) {
       setSelected([]);
     } else {
-      setSelected(models.data.map((row: any) => row.id));
+      setSelected(models.data.map((row: any) => row.hashid));
     }
   }
 
@@ -130,9 +130,12 @@ export default function Index({ models, filters }) {
                   onChange={toggleSelectAll}
                 />
               </th>
-              {moduleConfig.columns.map((col) => (
-                <th key={col.key} className="px-4 py-2 border">{col.label}</th>
+              {moduleConfig.columns
+                .filter((col) => col.showInIndex !== false)
+                .map((col) => (
+                  <th key={col.key} className="px-4 py-2 border">{col.label}</th>
               ))}
+
               <th className="px-4 py-2 border">Action</th>
             </tr>
           </thead>
@@ -146,10 +149,12 @@ export default function Index({ models, filters }) {
                     onChange={() => toggleSingle(row.hashid)}
                   />
                 </td>
-                {moduleConfig.columns.map((col) => (
-                  <td key={col.key} className="px-4 py-2 border">
-                    {col.render ? col.render(row) : row[col.key]}
-                  </td>
+                {moduleConfig.columns 
+                  .filter((col) => col.showInIndex !== false)
+                  .map((col) => (
+                    <td key={col.key} className="px-4 py-2 border">
+                      {col.render ? col.render(row) : row[col.key]}
+                    </td>
                 ))}
 
                 <td className="px-4 py-2 border">

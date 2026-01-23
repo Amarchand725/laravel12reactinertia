@@ -44,10 +44,11 @@ const roleFormFields: FormField[] = [
 ];
 
 export const RolesModule = createModuleConfig('roles', [
-  { key: 'name', label: 'Name' },
+  { key: 'name', label: 'Role' },
   {
     key: 'permissions',
     label: 'Permissions',
+    showInIndex: false,
     render: (row: { permissions?: { id: number; name: string }[] }) => (
       <>
         {row.permissions?.map((permission) => (

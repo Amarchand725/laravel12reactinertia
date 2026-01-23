@@ -59,7 +59,7 @@ class UserController extends Controller
     {
         $decoded = Hashids::decode($hashId);
         $id = $decoded[0];
-        $user = User::with('roles')->find($id);
+        $user = User::with('roles')->findOrFail($id);
         return inertia('Users/Show', compact('user'));
     }
 

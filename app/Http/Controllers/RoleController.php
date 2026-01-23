@@ -70,14 +70,59 @@ class RoleController extends Controller
     /**
      * Display the specified resource.
      */
+    // public function show(string $hashId)
+    // {
+    //     $decoded = Hashids::decode($hashId);
+    //     abort_if(empty($decoded), 404);
+    //     $role = Role::with('permissions')->find($decoded[0]);
+        
+    //     $permissionOptions = [];
+    //     foreach ($role->permissions as $perm) {
+    //         $moduleName = $perm->module; // e.g., "Users"
+
+    //         if (!isset($permissionOptions[$moduleName])) {
+    //             $permissionOptions[$moduleName] = [];
+    //         }
+
+    //         $permissionOptions[$moduleName][] = [
+    //             'id' => $perm->id,
+    //             'name' => $perm->name,
+    //         ];
+    //     }
+    //     // dd($role);
+    //     return inertia('Roles/Show', compact('role'));
+    // }
     public function show(string $hashId)
     {
         $decoded = Hashids::decode($hashId);
         abort_if(empty($decoded), 404);
+
         $role = Role::with('permissions')->find($decoded[0]);
+
+        // Module-wise assigned permissions
+        $permissionOptions = [];
+        foreach ($role->permissions as $perm) {
+            [$module, $action] = explode('.', $perm->name);
+
+            // Capitalize module name
+            $moduleName = ucfirst($module);
+            
+            if (!isset($permissionOptions[$moduleName])) {
+                $permissionOptions[$moduleName] = [];
+            }
+            $permissionOptions[$moduleName][] = [
+                'id' => $perm->id,
+                'name' => $perm->name,
+            ];
+        }
+
+        // Flat array for easy checking in frontend
+        $role->permission_options = $permissionOptions;
         
         return inertia('Roles/Show', compact('role'));
     }
+
+
 
     /**
      * Show the form for editing the specified resource.
@@ -112,6 +157,13 @@ class RoleController extends Controller
         
         $role->syncPermissions($request->permissions);
 
+        return to_route('roles.index');
+    }
+
+    public function destroy($hashId){
+        $decoded = Hashids::decode($hashId);
+        $id = $decoded[0];
+        Role::where('id', $id)->delete();
         return to_route('roles.index');
     }
 

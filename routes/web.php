@@ -17,23 +17,52 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('dashboard');
     })->name('dashboard');
     
-    //Users
+    // //Users
+    // Route::group([
+    //     'middleware' => ['permission.actions:user']
+    // ], function () {
+    //     Route::delete('bulk-delete', [UserController::class, 'bulkDelete'])
+    //         ->name('users.bulk-delete');
+    //     Route::resource('users', UserController::class);
+    // });
+
+    // //Roles
+    // Route::group([
+    //     'middleware' => ['permission.actions:role']
+    // ], function () {
+    //     Route::delete('bulk-delete', [RoleController::class, 'bulkDelete'])
+    //         ->name('roles.bulk-delete');
+    //     Route::resource('roles', RoleController::class);
+    // });
+
+    // Users
     Route::group([
-        'middleware' => ['permission.actions:user']
+        'prefix' => 'users',
+        'as' => 'users.',
+        'middleware' => ['permission.actions:user'],
     ], function () {
         Route::delete('bulk-delete', [UserController::class, 'bulkDelete'])
-            ->name('users.bulk-delete');
-        Route::resource('users', UserController::class);
+            ->name('bulk-delete');
+
+        Route::resource('/', UserController::class)->parameters([
+            '' => 'user',
+        ]);
     });
 
-    //Roles
+    // Roles
     Route::group([
-        'middleware' => ['permission.actions:role']
+        'prefix' => 'roles',
+        'as' => 'roles.',
+        'middleware' => ['permission.actions:role'],
     ], function () {
         Route::delete('bulk-delete', [RoleController::class, 'bulkDelete'])
-            ->name('roles.bulk-delete');
-        Route::resource('roles', RoleController::class);
+            ->name('bulk-delete');
+
+        Route::resource('/', RoleController::class)->parameters([
+            '' => 'role',
+        ]);
     });
+
 });
 
 

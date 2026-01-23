@@ -43,7 +43,7 @@ export default function Index({ models, filters }) {
     if (allSelected) {
       setSelected([]);
     } else {
-      setSelected(models.data.map((row: any) => row.id));
+      setSelected(models.data.map((row: any) => row.hashid));
     }
   }
 

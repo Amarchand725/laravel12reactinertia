@@ -12,10 +12,12 @@ use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
     protected $repo;
+    protected $moduleName;
 
     public function __construct(UserRepository $repo)
     {
         $this->repo = $repo;
+        $this->moduleName = 'users';
     }
 
     public function index(Request $request){
@@ -32,6 +34,7 @@ class UserController extends Controller
             'per_page' => $perPage,
         ];
         return inertia('Users/Index', [
+            'moduleName' => $this->moduleName,
             'models' => $models,
             'filters' => $filters
         ]);

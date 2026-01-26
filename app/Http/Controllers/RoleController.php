@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Permission;
 use App\Models\Role;
-use Hashids;
 
 class RoleController extends Controller
 {
@@ -23,7 +22,7 @@ class RoleController extends Controller
             });
         }
 
-        $perPage = $request->input('per_page', 10);
+        $perPage = $request->input('per_page', config('system.default_per_page'));
 
         $models = $query
             ->paginate($perPage)
@@ -70,35 +69,9 @@ class RoleController extends Controller
     /**
      * Display the specified resource.
      */
-    // public function show(string $hashId)
-    // {
-    //     $decoded = Hashids::decode($hashId);
-    //     abort_if(empty($decoded), 404);
-    //     $role = Role::with('permissions')->find($decoded[0]);
-        
-    //     $permissionOptions = [];
-    //     foreach ($role->permissions as $perm) {
-    //         $moduleName = $perm->module; // e.g., "Users"
-
-    //         if (!isset($permissionOptions[$moduleName])) {
-    //             $permissionOptions[$moduleName] = [];
-    //         }
-
-    //         $permissionOptions[$moduleName][] = [
-    //             'id' => $perm->id,
-    //             'name' => $perm->name,
-    //         ];
-    //     }
-    //     // dd($role);
-    //     return inertia('Roles/Show', compact('role'));
-    // }
-    public function show(string $hashId)
+    public function show(Role $role)
     {
-        $decoded = Hashids::decode($hashId);
-        abort_if(empty($decoded), 404);
-
-        $role = Role::with('permissions')->find($decoded[0]);
-
+        $role = $role->load('permissions');
         // Module-wise assigned permissions
         $permissionOptions = [];
         foreach ($role->permissions as $perm) {
@@ -122,16 +95,11 @@ class RoleController extends Controller
         return inertia('Roles/Show', compact('role'));
     }
 
-
-
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $hashId)
+    public function edit(Role $role)
     {
-        $decoded = Hashids::decode($hashId);
-        abort_if(empty($decoded), 404);
-        $role = Role::find($decoded[0]);
         $rolePermissions = $role->permissions()->pluck('name');
         $permissions = Permission::all()
         ->groupBy(fn($p) => explode('.', $p->name)[0]); // module-wise
@@ -141,17 +109,13 @@ class RoleController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $hashId)
+    public function update(Request $request, Role $role)
     {
         $request->validate([
             'name' => 'required',
             'permissions' => 'required'
         ]);
 
-        $decoded = Hashids::decode($hashId);
-        abort_if(empty($decoded), 404);
-        $id = $decoded[0];
-        $role = Role::find($id);
         $role->name = $request->name;
         $role->save();
         
@@ -160,10 +124,8 @@ class RoleController extends Controller
         return to_route('roles.index');
     }
 
-    public function destroy($hashId){
-        $decoded = Hashids::decode($hashId);
-        $id = $decoded[0];
-        Role::where('id', $id)->delete();
+    public function destroy(Role $role){
+        $role->delete();
         return to_route('roles.index');
     }
 
@@ -174,17 +136,14 @@ class RoleController extends Controller
             'ids.*' => ['string'],
         ]);
         
-        $decodedIds = collect($request->ids)
-            ->map(fn ($hashid) => Hashids::decode($hashid))
-            ->filter()               // remove invalid
-            ->map(fn ($arr) => $arr[0] ?? null)
-            ->filter()
+        $ids = collect($request->ids)
+            ->map(fn ($hashid) => Role::decodeHashid($hashid))
             ->unique()
             ->values();
-        
-        abort_if($decodedIds->isEmpty(), 422, 'Invalid IDs provided.');
 
-        Role::whereIn('id', $decodedIds)->delete();
+        abort_if($ids->isEmpty(), 422, 'Invalid IDs provided.');
+
+        Role::whereIn('id', $ids)->delete();
 
         return back()->with('success', 'Selected roles deleted successfully.');
     }

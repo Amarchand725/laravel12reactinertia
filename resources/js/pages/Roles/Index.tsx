@@ -2,154 +2,93 @@ import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { can } from '@/lib/can';
 import { route } from 'ziggy-js';
-import { RolesModule } from '@/modules/modules'; // swap for RolesModule, ProductsModule
 import Pagination from '@/components/Pagination';
-import { useState } from 'react';
+import ListFilters from '@/components/ListFilters';
+import { useBulkActions } from '@/hooks/useBulkActions';
+import { RolesModule } from '@/modules/modules';
 
 export default function Index({ models, filters }) {
-  const moduleConfig = RolesModule; // change module here
+  const module = RolesModule;
 
-  // 🔍 Search state
-  const [selected, setSelected] = useState<number[]>([]);
-  const [search, setSearch] = useState(filters?.search || '');
-  const [perPage, setPerPage] = useState(filters?.per_page || 10);
-
-  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const value = e.target.value;
-    setSearch(value);
-
-    router.get(
-      route(`${moduleConfig.routePrefix}.index`),
-      { search: value, per_page: perPage },
-      { preserveState: true, replace: true }
-    );
-  }
-
-  function handlePerPageChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    const value = Number(e.target.value);
-    setPerPage(value);
-
-    router.get(
-      route(`${moduleConfig.routePrefix}.index`),
-      { search, per_page: value },
-      { preserveState: true, replace: true }
-    );
-  }
-
-  const allSelected =
-    models.data.length > 0 && selected.length === models.data.length;
-
-  function toggleSelectAll() {
-    if (allSelected) {
-      setSelected([]);
-    } else {
-      setSelected(models.data.map((row: any) => row.hashid));
-    }
-  }
-
-  function toggleSingle(id: number) {
-    setSelected((prev) =>
-      prev.includes(id)
-        ? prev.filter((i) => i !== id)
-        : [...prev, id]
-    );
-  }
+  const {
+    selected,
+    allSelected,
+    toggleAll,
+    toggleOne,
+    bulkDelete,
+  } = useBulkActions(
+    models.data,
+    `${module.routePrefix}.bulk-delete`
+  );
 
   return (
-    <AppLayout breadcrumbs={[{ title: moduleConfig.title, href: '' }]}>
-      <Head title={moduleConfig.title} />
+    <AppLayout breadcrumbs={[{ title: module.title, href: '' }]}>
+      <Head title={module.title} />
 
       <div className="p-4">
-        {/* Add button */}
-        {can(`${moduleConfig.permissionPrefix}.create`) && (
+        {/* Create */}
+        {can(`${module.permissionPrefix}.create`) && (
           <Link
-            href={route(`${moduleConfig.routePrefix}.create`)}
-            className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+            href={route(`${module.routePrefix}.create`)}
+            className="bg-blue-600 text-white px-4 py-2 rounded mb-4 inline-block"
           >
-            Add {moduleConfig.singular}
+            Add {module.singular}
           </Link>
         )}
 
-        {selected.length > 0 && can(`${moduleConfig.permissionPrefix}.bulk-delete`) && (
-          <button
-            onClick={() => {
-              if (!confirm(`Delete ${selected.length} records?`)) return;
-
-              router.delete(
-                route(`${moduleConfig.routePrefix}.bulk-delete`),
-                {
-                  data: { ids: selected },
-                  preserveScroll: true,
-                  onSuccess: () => setSelected([]),
-                }
-              );
-            }}
-            className="bg-red-600 text-white px-4 py-2 rounded mb-3 ml-2"
-          >
-            Delete Selected ({selected.length})
-          </button>
-        )}
-
-        {/* Controls: Records per page & Search */}
-        <div className="flex justify-between items-center mb-4 mt-4">
-          {/* Records per page dropdown */}
-          <div>
-            <label className="mr-2">Show:</label>
-            <select
-              value={perPage}
-              onChange={handlePerPageChange} // no useEffect needed
-              className="border rounded px-2 py-1"
+        {/* Bulk delete */}
+        {selected.length > 0 &&
+          can(`${module.permissionPrefix}.bulk-delete`) && (
+            <button
+              onClick={bulkDelete}
+              className="bg-red-600 text-white px-4 py-2 rounded mb-4 ml-2"
             >
-              {[5, 10, 25, 50, 100].map((n) => (
-                <option key={n} value={n}>
-                  {n} records
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        {/* Live Search */}
-        <div>
-          <input
-            type="text"
-            value={search}
-            onChange={handleSearchChange} // no useEffect needed
-            placeholder={`Search ${moduleConfig.title}`}
-            className="border rounded px-3 py-2"
-          />
-        </div>
+              Delete Selected ({selected.length})
+            </button>
+          )}
+
+        {/* Filters */}
+        <ListFilters
+          routeName={`${module.routePrefix}.index`}
+          search={filters.search || ''}
+          perPage={filters.per_page || 10}
+          title={module.title}
+        />
 
         {/* Table */}
-        <table className="min-w-full mt-4 border">
+        <table className="min-w-full border">
           <thead>
             <tr>
-              <th className="px-4 py-2 border">
+              <th className="border px-4 py-2">
                 <input
                   type="checkbox"
                   checked={allSelected}
-                  onChange={toggleSelectAll}
+                  onChange={toggleAll}
                 />
               </th>
-              {moduleConfig.columns
+
+              {module.columns
                 .filter((col) => col.showInIndex !== false)
                 .map((col) => (
                   <th key={col.key} className="px-4 py-2 border">{col.label}</th>
               ))}
 
-              <th className="px-4 py-2 border">Action</th>
+              <th className="border px-4 py-2">Action</th>
             </tr>
           </thead>
+
           <tbody>
             {models.data.map((row) => (
               <tr key={row.hashid}>
-                <td className="px-4 py-2 border">
+                <td className="border px-4 py-2">
                   <input
                     type="checkbox"
                     checked={selected.includes(row.hashid)}
-                    onChange={() => toggleSingle(row.hashid)}
+                    onChange={() => toggleOne(row.hashid)}
                   />
                 </td>
-                {moduleConfig.columns 
+
+                {module.columns 
                   .filter((col) => col.showInIndex !== false)
                   .map((col) => (
                     <td key={col.key} className="px-4 py-2 border">
@@ -157,31 +96,36 @@ export default function Index({ models, filters }) {
                     </td>
                 ))}
 
-                <td className="px-4 py-2 border">
-                    {can(`${moduleConfig.permissionPrefix}.view`) && (
+                <td className="border px-4 py-2">
+                  {can(`${module.permissionPrefix}.view`) && (
+                      <Link
+                        href={route(`${module.routePrefix}.show`, row.hashid)}
+                        className="text-green-600 hover:text-green-900"
+                      >
+                        Show
+                      </Link>
+                    )}
+                  {can(`${module.permissionPrefix}.edit`) && (
                     <Link
-                      href={route(`${moduleConfig.routePrefix}.show`, row.hashid)}
-                      className="text-green-600 hover:text-green-900"
-                    >
-                      Show
-                    </Link>
-                  )}
-                  {can(`${moduleConfig.permissionPrefix}.edit`) && (
-                    <Link
-                      href={route(`${moduleConfig.routePrefix}.edit`, row.hashid)}
-                      className="ml-2 text-blue-600 hover:text-blue-900"
+                      href={route(
+                        `${module.routePrefix}.edit`,
+                        row.hashid
+                      )}
+                      className="text-blue-600 m-2"
                     >
                       Edit
                     </Link>
                   )}
-                  {can(`${moduleConfig.permissionPrefix}.delete`) && (
+                  {can(`${module.permissionPrefix}.delete`) && (
                     <button
                       onClick={() => {
                         if (confirm('Are you sure?')) {
-                          router.delete(route(`${moduleConfig.routePrefix}.destroy`, row.hashid));
+                          router.delete(
+                            route(`${module.routePrefix}.destroy`, row.hashid)
+                          );
                         }
                       }}
-                      className="ml-2 text-red-600 hover:text-red-900"
+                      className="text-red-600 hover:text-red-900"
                     >
                       Delete
                     </button>
@@ -191,8 +135,7 @@ export default function Index({ models, filters }) {
             ))}
           </tbody>
         </table>
-        
-        {/* 👇 Pagination */}
+
         <Pagination links={models.links} />
       </div>
     </AppLayout>

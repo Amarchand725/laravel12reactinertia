@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
-use Hashids;
 
 class UserController extends Controller
 {
@@ -21,19 +20,19 @@ class UserController extends Controller
 
     public function index(Request $request){
         $searchable = [
-            'name'
+            'name', 'email'
         ];
-        $perPage = $request->input('per_page', 10);
+        $perPage = $request->input('per_page', config('system.default_per_page'));
         
         $search = $request->search;
         
-        $users = $this->repo->all(['roles'], $perPage, $search, $searchable);
+        $models = $this->repo->all(['roles'], $perPage, $search, $searchable);
         $filters = [
             'search' => $search,
             'per_page' => $perPage,
         ];
         return inertia('Users/Index', [
-            'models' => $users,
+            'models' => $models,
             'filters' => $filters
         ]);
     }
@@ -55,32 +54,24 @@ class UserController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $hashId)
+    public function show(User $user)
     {
-        $decoded = Hashids::decode($hashId);
-        $id = $decoded[0];
-        $user = User::with('roles')->findOrFail($id);
+        $user = $user->load('roles');
         return inertia('Users/Show', compact('user'));
     }
 
-    public function edit($hashId){
-        $decoded = Hashids::decode($hashId);
-        $id = $decoded[0];
-        $user = User::find($id);
+    public function edit(User $user){
         $userRoles = $user->roles()->pluck('name');
         $roles = Role::pluck('name');
         return inertia('Users/Edit', compact('user', 'userRoles', 'roles'));
     }
 
-    public function update(Request $request, $hashId){
+    public function update(Request $request, User $user){
         $request->validate([
             'name' => 'required',
             'email' => 'required',
         ]);
         
-        $decoded = Hashids::decode($hashId);
-        $id = $decoded[0];
-        $user = User::find($id);
         $user->name = $request->name;
         $user->email = $request->email;
         if($request->password){
@@ -95,10 +86,8 @@ class UserController extends Controller
         return to_route('users.index');
     }
 
-    public function destroy($hashId){
-        $decoded = Hashids::decode($hashId);
-        $id = $decoded[0];
-        User::where('id', $id)->delete();
+    public function destroy(User $user){
+        $user->delete();
         return to_route('users.index');
     }
 
@@ -109,17 +98,14 @@ class UserController extends Controller
             'ids.*' => ['string'],
         ]);
 
-        $decodedIds = collect($request->ids)
-            ->map(fn ($hashid) => Hashids::decode($hashid))
-            ->filter()               // remove invalid
-            ->map(fn ($arr) => $arr[0] ?? null)
-            ->filter()
+        $ids = collect($request->ids)
+            ->map(fn ($hashid) => User::decodeHashid($hashid))
             ->unique()
             ->values();
 
-        abort_if($decodedIds->isEmpty(), 422, 'Invalid IDs provided.');
+        abort_if($ids->isEmpty(), 422, 'Invalid IDs provided.');
 
-        User::whereIn('id', $decodedIds)->delete();
+        User::whereIn('id', $ids)->delete();
 
         return back()->with('success', 'Selected users deleted successfully.');
     }
